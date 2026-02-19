@@ -20,3 +20,7 @@ export async function iniciarMonitoramentoClipboard(): Promise<void> {
 export async function copiarItemParaClipboard(texto: string): Promise<void> {
   return invoke<void>('copiar_item_para_clipboard', { texto });
 }
+
+export async function copiarItemEOcultarJanela(texto: string): Promise<void> {
+  return invoke<void>('copiar_item_e_ocultar_janela', { texto });
+}

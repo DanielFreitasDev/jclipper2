@@ -1,5 +1,8 @@
 use tauri::{AppHandle, State};
 use tauri_plugin_clipboard_manager::ClipboardExt;
+use tauri::Manager;
+use std::thread;
+use std::time::Duration;
 
 use crate::{core::entidades::ItemHistorico, EstadoApp};
 
@@ -56,4 +59,26 @@ pub fn copiar_item_para_clipboard(app: AppHandle, texto: &str) -> Result<(), Str
     .clipboard()
     .write_text(texto.to_string())
     .map_err(|e| format!("falha ao copiar item para clipboard: {e}"))
+}
+
+/// Copia para o clipboard e fecha a janela principal, replicando o
+/// comportamento do botao X para manter a mesma experiencia de reabertura.
+#[tauri::command]
+pub fn copiar_item_e_ocultar_janela(app: AppHandle, texto: &str) -> Result<(), String> {
+  app
+    .clipboard()
+    .write_text(texto.to_string())
+    .map_err(|e| format!("falha ao copiar item para clipboard: {e}"))?;
+
+  // No Linux (especialmente Wayland), fechar imediatamente pode perder
+  // o clipboard antes do compositor/clipboard manager consolidar o valor.
+  thread::sleep(Duration::from_millis(120));
+
+  if let Some(janela) = app.get_webview_window("principal") {
+    janela
+      .close()
+      .map_err(|e| format!("item copiado, mas nao foi possivel fechar janela: {e}"))?;
+  }
+
+  Ok(())
 }

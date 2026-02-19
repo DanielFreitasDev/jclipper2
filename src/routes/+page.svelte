@@ -3,7 +3,7 @@
   import { listen, type UnlistenFn } from '@tauri-apps/api/event';
   import {
     buscarHistorico,
-    copiarItemParaClipboard,
+    copiarItemEOcultarJanela,
     iniciarMonitoramentoClipboard,
     limparHistorico,
     listarHistorico
@@ -15,6 +15,14 @@
   let carregando = false;
   let erro = '';
   let aviso = '';
+  let inputBusca: HTMLInputElement | undefined;
+
+  function focarCampoBusca() {
+    requestAnimationFrame(() => {
+      inputBusca?.focus();
+      inputBusca?.select();
+    });
+  }
 
   async function carregarHistorico() {
     carregando = true;
@@ -43,14 +51,12 @@
   }
 
   async function selecionarItem(item: ItemHistorico) {
+    erro = '';
+
     try {
-      await copiarItemParaClipboard(item.texto);
-      aviso = 'Item copiado para a area de transferencia';
-      setTimeout(() => {
-        aviso = '';
-      }, 1600);
+      await copiarItemEOcultarJanela(item.texto);
     } catch (e) {
-      erro = e instanceof Error ? e.message : 'Falha ao copiar item';
+      erro = e instanceof Error ? e.message : 'Falha ao copiar item e ocultar janela';
     }
   }
 
@@ -59,11 +65,13 @@
 
     const atualizarAoFocar = () => {
       void carregarHistorico();
+      focarCampoBusca();
     };
 
     const atualizarAoFicarVisivel = () => {
       if (document.visibilityState === 'visible') {
         void carregarHistorico();
+        focarCampoBusca();
       }
     };
 
@@ -71,6 +79,7 @@
       try {
         await iniciarMonitoramentoClipboard();
         await carregarHistorico();
+        focarCampoBusca();
 
         removerListenerClipboard = await listen('clipboard-atualizado', () => {
           void carregarHistorico();
@@ -107,6 +116,7 @@
 
   <section class="filtros">
     <input
+      bind:this={inputBusca}
       bind:value={termoBusca}
       on:input={carregarHistorico}
       placeholder="Buscar no historico..."
